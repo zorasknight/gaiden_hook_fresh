@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include <cstdint>
 #include <mutex>
+#include <vector>
 
 struct TimelineMapping
 {
@@ -22,6 +23,7 @@ class APActiveState
 public:
     bool Load();
     bool Save() const;
+    std::vector<TimelineMapping> GetAllMappings() const;
 
     // Look up a mapping using its Archipelago item key.
     bool GetByItemKey(

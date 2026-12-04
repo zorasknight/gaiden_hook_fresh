@@ -136,6 +136,21 @@ bool APActiveState::SetValue(
     return true;
 }
 
+std::vector<TimelineMapping> APActiveState::GetAllMappings() const
+{
+    std::lock_guard<std::mutex> lock(itemsMutex);
+
+    std::vector<TimelineMapping> mappings;
+    mappings.reserve(items.size());
+
+    for (const auto& [itemKey, mapping] : items)
+    {
+        mappings.push_back(mapping);
+    }
+
+    return mappings;
+}
+
 
 bool APActiveState::Save() const
 {

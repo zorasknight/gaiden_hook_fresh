@@ -105,7 +105,7 @@ public:
 
     void Update();
     void CheckAPProgress();
-
+    void SynchronizeTimelineStates();
 
     bool Connect(
         const std::string& host,

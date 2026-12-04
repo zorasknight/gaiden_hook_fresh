@@ -322,9 +322,10 @@ uint64_t hooked_timeline_lookup(
             }
         }
     }
-    if (debug)
+    if (param2 != 4 && param2 != 0)
     {
-        if (param2 != 4 && param2 != 0)
+        g_AP.SynchronizeTimelineStates();
+        if (debug)
         {
             printf(
                 "/b[Timeline] Lookup:/g %u / %u / %u /w| /bState value:/g %u\n",

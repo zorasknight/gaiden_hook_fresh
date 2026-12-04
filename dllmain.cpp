@@ -117,6 +117,11 @@ DWORD WINAPI ConsoleThread(LPVOID)
             );
         }
 
+        else if (strcmp(command, "update_all") == 0)
+        {
+            g_AP.SynchronizeTimelineStates();
+        }
+
 
         else if (sscanf_s(command, "find %d", &itemID) == 1)
         {

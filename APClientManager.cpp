@@ -15,6 +15,7 @@
 #include "APLocationNames.h"
 #include "APProgressiveItems.h"
 #include "Console.h"
+#include "APActiveState.h"
 
 APClientManager g_AP;
 
@@ -228,6 +229,7 @@ void APClientManager::ProcessTimelineEvent(
     uint32_t stateValue
 )
 {
+    g_AP.SynchronizeTimelineStates();
     if (debug)
     {
         printf(
@@ -380,6 +382,7 @@ bool APClientManager::Initialize(
 
 
     g_APProgressiveItems.Load();
+    g_APActiveStates.Load();
 
     LoadTimelineEvents(
         "mods/Gaiden_Rando/event_list.csv"
@@ -806,7 +809,63 @@ void APClientManager::SetAPProgress(
     );
 }
 
+void APClientManager::SynchronizeTimelineStates()
+{
+    std::vector<TimelineMapping> mappings =
+        g_APActiveStates.GetAllMappings();
 
+    int corrected = 0;
+
+    for (const auto& mapping : mappings)
+    {
+        uint8_t currentState = 0;
+
+        if (!ReadTimelineEntry(
+            mapping.timeline_primary,
+            mapping.timeline_secondary,
+            mapping.timeline_clock,
+            currentState
+        ))
+        {
+            printf(
+                "[Timeline] Could not read: %s\n",
+                mapping.name.c_str()
+            );
+
+            continue;
+        }
+
+        uint8_t expectedState =
+            static_cast<uint8_t>(mapping.value);
+
+        currentState &= 1;
+
+        if (currentState != expectedState)
+        {
+            QueueTimelineEntryWrite(
+                mapping.timeline_primary,
+                mapping.timeline_secondary,
+                mapping.timeline_clock,
+                expectedState
+            );
+
+            corrected++;
+
+            printf(
+                "[Timeline] Correcting %s: %u -> %u\n",
+                mapping.name.c_str(),
+                currentState,
+                expectedState
+            );
+        }
+    }
+
+    printf(
+        "[Timeline] Synchronization complete. Corrections queued: %d/%zu\n",
+        corrected,
+        mappings.size()
+    );
+}
 
 bool APClientManager::ConnectSlot(
     const std::string& slot,
@@ -1100,7 +1159,7 @@ void APClientManager::DrainGameActions()
     }
 
 
-    constexpr int MAX_GAME_ACTIONS_PER_FRAME = 4;
+    constexpr int MAX_GAME_ACTIONS_PER_FRAME = 8;
 
     int processed = 0;
 
