@@ -14,6 +14,8 @@
 #include <vector>
 #include <cstring>
 #include <Windows.h>
+#include "debug.h"
+#include "APActiveState.h"
 
 constexpr int DRAG_ON_ID = 4760;
 constexpr int GOLEM_TIGER_ID = 4761;
@@ -116,6 +118,178 @@ using timeline_tree_find_t = uint64_t(*)(
     uint32_t* key
 );
 
+
+bool FindTimelineEntry(
+    uint32_t category,
+    uint32_t mission,
+    uint32_t entry,
+    uint64_t& object,
+    uint64_t& entryAddress
+)
+{
+    if (InterlockedCompareExchange(&g_timelineReady, 0, 0) != 1)
+        return false;
+
+    object = g_timelineObject;
+
+    if (!object)
+        return false;
+
+    uint64_t array =
+        *reinterpret_cast<uint64_t*>(object + 0xC0);
+
+    uint32_t count =
+        *reinterpret_cast<uint32_t*>(object + 0xCC);
+
+    if (!array || !count || count > 100000)
+        return false;
+
+    // Find category.
+    uint32_t left = 0;
+    uint32_t right = count;
+    uint64_t treeHandle = 0;
+
+    while (left < right)
+    {
+        uint32_t mid = left + (right - left) / 2;
+        uint64_t record = array + (uint64_t)mid * 0x10;
+
+        uint32_t currentCategory =
+            *reinterpret_cast<uint32_t*>(record);
+
+        if (category < currentCategory)
+            right = mid;
+        else if (category > currentCategory)
+            left = mid + 1;
+        else
+        {
+            treeHandle = record + 8;
+            break;
+        }
+    }
+
+    if (!treeHandle)
+        return false;
+
+    static timeline_tree_find_t treeFind =
+        reinterpret_cast<timeline_tree_find_t>(
+            reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr))
+            + 0x864480
+            );
+
+    if (!treeFind)
+        return false;
+
+    uint64_t node = treeFind(
+        reinterpret_cast<uint64_t*>(treeHandle),
+        &mission
+    );
+
+    if (!node)
+        return false;
+
+    uint64_t entries =
+        *reinterpret_cast<uint64_t*>(node + 0x20);
+
+    uint32_t entryCount =
+        *reinterpret_cast<uint32_t*>(node + 0x2C);
+
+    if (!entries || !entryCount || entryCount > 100000)
+        return false;
+
+    for (uint32_t i = 0; i < entryCount; i++)
+    {
+        uint64_t currentEntry =
+            entries + (uint64_t)i * 0x18;
+
+        uint32_t currentEntryID =
+            *reinterpret_cast<uint32_t*>(currentEntry + 0x10);
+
+        if (currentEntryID == entry)
+        {
+            entryAddress = currentEntry;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool ReadTimelineEntry(
+    uint32_t category,
+    uint32_t mission,
+    uint32_t entry,
+    uint8_t& rawByte
+)
+{
+    uint64_t object = 0;
+    uint64_t entryAddress = 0;
+
+    if (!FindTimelineEntry(
+        category,
+        mission,
+        entry,
+        object,
+        entryAddress
+    ))
+    {
+        return false;
+    }
+
+    rawByte =
+        *reinterpret_cast<uint8_t*>(entryAddress + 0x04);
+
+    return true;
+}
+
+bool WriteTimelineEntry(
+    uint32_t category,
+    uint32_t mission,
+    uint32_t entry,
+    uint8_t state,
+    uint8_t& rawByte
+)
+{
+    if (state > 1)
+        return false;
+
+    uint64_t object = 0;
+    uint64_t entryAddress = 0;
+
+    if (!FindTimelineEntry(
+        category,
+        mission,
+        entry,
+        object,
+        entryAddress
+    ))
+    {
+        return false;
+    }
+
+    // Use the game's own function to perform the write.
+    uint64_t writeResult = original_timeline_lookup(
+        object,
+        category,
+        mission,
+        entry,
+        state,
+        1
+    );
+
+    if (!writeResult)
+        return false;
+
+    // Read the entry back to verify the result.
+    return ReadTimelineEntry(
+        category,
+        mission,
+        entry,
+        rawByte
+    ) && ((rawByte & 1) == state);
+}
+
+
 uint64_t hooked_timeline_lookup(
     uint64_t param1,
     uint32_t param2,
@@ -148,16 +322,18 @@ uint64_t hooked_timeline_lookup(
             }
         }
     }
-
-    if (param2 != 4 && param2 != 0)
+    if (debug)
     {
-        printf(
-            "/b[Timeline] Lookup:/g %u / %u / %u /w| /bState value:/g %u\n",
-            param2,
-            param3,
-            param4,
-            param5
-        );
+        if (param2 != 4 && param2 != 0)
+        {
+            printf(
+                "/b[Timeline] Lookup:/g %u / %u / %u /w| /bState value:/g %u\n",
+                param2,
+                param3,
+                param4,
+                param5
+            );
+        }
     }
 
     // Normal game lookup.
@@ -901,6 +1077,29 @@ void GiveAPItem(int64_t itemID)
     {
         GiveProgressiveAPItem(id);
         return;
+    }
+
+    TimelineMapping timeline;
+
+    if (g_APActiveStates.GetByItemKey(itemID, timeline))
+    {
+        if (timeline.value == 0)
+        {
+            g_AP.QueueTimelineEntryWrite(
+                timeline.timeline_primary,
+                timeline.timeline_secondary,
+                timeline.timeline_clock,
+                1
+            );
+
+            g_APActiveStates.SetValue(itemID, 1);
+            g_APActiveStates.Save();
+
+            printf(
+                "/b[AP] Unlocked timeline entry: %s\n",
+                timeline.name.c_str()
+            );
+        }
     }
 
     int current =

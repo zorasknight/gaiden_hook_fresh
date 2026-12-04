@@ -41,6 +41,18 @@ struct TimelineEventEntry
     int64_t locationID;
 };
 
+struct TimelineEntryResult
+{
+    uint32_t requestID = 0;
+    uint32_t category = 0;
+    uint32_t mission = 0;
+    uint32_t entry = 0;
+
+    uint8_t rawByte = 0;
+    bool success = false;
+    bool isWrite = false;
+};
+
 
 
 // Game-thread actions
@@ -50,7 +62,9 @@ struct TimelineEventEntry
 enum class GameActionType
 {
     DeliverItem,
-    TimelineEvent
+    TimelineEvent,
+    TimelineEntryRead,
+    TimelineEntryWrite
 };
 
 struct GameAction
@@ -61,12 +75,16 @@ struct GameAction
     int64_t itemID = 0;
     int itemIndex = -1;
 
-    // Timeline event
+    // Existing timeline event
     uint32_t category = 0;
     uint32_t mission = 0;
     uint32_t state = 0;
     uint8_t p5 = 0;
     uint8_t p6 = 0;
+
+    // Individual timeline entry
+    uint32_t entry = 0;
+    uint32_t requestID = 0;
 };
 
 
@@ -146,6 +164,23 @@ public:
     bool AreWinconsComplete();
     void MarkWinconComplete(APWincon wincon);
 
+    uint32_t QueueTimelineEntryRead(
+        uint32_t category,
+        uint32_t mission,
+        uint32_t entry
+    );
+
+    uint32_t QueueTimelineEntryWrite(
+        uint32_t category,
+        uint32_t mission,
+        uint32_t entry,
+        uint8_t state
+    );
+
+    bool PopTimelineEntryResult(
+        TimelineEntryResult& result
+    );
+
 private:
 
 
@@ -169,6 +204,16 @@ private:
         uint32_t mission,
         uint32_t state
     );
+
+    void QueueTimelineEntryResult(
+        const TimelineEntryResult& result
+    );
+
+    // Timeline entry results
+    std::queue<TimelineEntryResult> timelineEntryResults;
+    std::mutex timelineEntryResultMutex;
+
+    uint32_t nextTimelineRequestID = 1;
 
 
     // AP worker thread

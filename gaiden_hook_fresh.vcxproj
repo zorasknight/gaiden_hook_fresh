@@ -173,6 +173,7 @@ $(ProjectDir)External\asio\include;$(ProjectDir)External\zlib;</AdditionalInclud
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="APActiveState.h" />
     <ClInclude Include="APClientManager.h" />
     <ClInclude Include="APItemDatabase.h" />
     <ClInclude Include="APItemNames.h" />
@@ -186,6 +187,7 @@ $(ProjectDir)External\asio\include;$(ProjectDir)External\zlib;</AdditionalInclud
     <ClInclude Include="patternscan.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="APActiveState.cpp" />
     <ClCompile Include="APClientManager.cpp" />
     <ClCompile Include="APItemDatabase.cpp" />
     <ClCompile Include="APItemNames.cpp" />

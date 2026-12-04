@@ -80,6 +80,21 @@ bool GetTimelineState(
     uint8_t& rawByte
 );
 
+bool ReadTimelineEntry(
+    uint32_t category,
+    uint32_t mission,
+    uint32_t entry,
+    uint8_t& rawByte
+);
+
+bool WriteTimelineEntry(
+    uint32_t category,
+    uint32_t mission,
+    uint32_t entry,
+    uint8_t state,
+    uint8_t& rawByte
+);
+
 bool HookTimeline();
 
 void MonitorTimeline();

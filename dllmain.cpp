@@ -54,7 +54,7 @@ DWORD WINAPI ConsoleThread(LPVOID)
         int timelineGetCategory;
         int timelineGetMission;
         int timelineGetEntry;
-        uint8_t rawByte;
+        //uint8_t rawByte;
 
 
         if (sscanf_s(command, "set %d %d", &itemID, &amount) == 2)
@@ -127,72 +127,44 @@ DWORD WINAPI ConsoleThread(LPVOID)
             );
         }
 
-        else if (
-            sscanf_s(
-                command,
-                "timeline %d %d %d %d",
-                &timelineCategory,
-                &timelineMission,
-                &timelineEntry,
-                &timelineState
-            ) == 4
-            )
+        else if (sscanf_s(
+            command,
+            "timeline %d %d %d %d",
+            &timelineCategory,
+            &timelineMission,
+            &timelineEntry,
+            &timelineState
+        ) == 4)
         {
-            printf(
-                "/b [Timeline] Setting /g %d/%d/%d = %d\n",
-                timelineCategory,
-                timelineMission,
-                timelineEntry,
-                timelineState
-            );
-
-            SetTimelineState(
-                timelineCategory,
-                timelineMission,
-                timelineEntry,
-                timelineState
-            );
-        }
-
-        else if (
-            sscanf_s(
-                command,
-                "timelineget %d %d %d",
-                &timelineGetCategory,
-                &timelineGetMission,
-                &timelineGetEntry
-            ) == 3
-            )
-        {
-            if (GetTimelineState(
-                timelineGetCategory,
-                timelineGetMission,
-                timelineGetEntry,
-                rawByte
-            ))
+            if (timelineState < 0 || timelineState > 1)
             {
-                uint32_t state = rawByte & 1;
-
-                printf(
-                    "/b[Timeline] %d/%d/%d | /gState: %u /w| Raw byte: 0x%02X\n",
-                    timelineGetCategory,
-                    timelineGetMission,
-                    timelineGetEntry,
-                    rawByte & 1,
-                    rawByte
-                );
+                printf("[Timeline] State must be 0 or 1.\n");
             }
             else
             {
-                printf(
-                    "/r[Timeline] Could not find %d/%d/%d\n",
-                    timelineGetCategory,
-                    timelineGetMission,
-                    timelineGetEntry
+                g_AP.QueueTimelineEntryWrite(
+                    timelineCategory,
+                    timelineMission,
+                    timelineEntry,
+                    static_cast<uint8_t>(timelineState)
                 );
             }
         }
 
+        else if (sscanf_s(
+            command,
+            "timelineget %d %d %d",
+            &timelineGetCategory,
+            &timelineGetMission,
+            &timelineGetEntry
+        ) == 3)
+        {
+            g_AP.QueueTimelineEntryRead(
+                timelineGetCategory,
+                timelineGetMission,
+                timelineGetEntry
+            );
+        }
 
         // Archipelago Connections
 

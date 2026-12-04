@@ -969,6 +969,120 @@ void APClientManager::QueueGameAction(
 }
 
 
+uint32_t APClientManager::QueueTimelineEntryRead(
+    uint32_t category,
+    uint32_t mission,
+    uint32_t entry
+)
+{
+    GameAction action;
+
+    action.type = GameActionType::TimelineEntryRead;
+    action.category = category;
+    action.mission = mission;
+    action.entry = entry;
+
+    {
+        std::lock_guard<std::mutex> lock(gameActionMutex);
+
+        action.requestID = nextTimelineRequestID++;
+
+        if (nextTimelineRequestID == 0)
+            nextTimelineRequestID = 1;
+
+        gameActionQueue.push(action);
+    }
+
+    printf(
+        "[TimelineEntry] Queued read %u/%u/%u\n",
+        category,
+        mission,
+        entry
+    );
+
+    return action.requestID;
+}
+
+
+uint32_t APClientManager::QueueTimelineEntryWrite(
+    uint32_t category,
+    uint32_t mission,
+    uint32_t entry,
+    uint8_t state
+)
+{
+    if (state > 1)
+    {
+        printf(
+            "/r[TimelineEntry] State must be 0 or 1!\n"
+        );
+
+        return 0;
+    }
+
+    GameAction action;
+
+    action.type = GameActionType::TimelineEntryWrite;
+    action.category = category;
+    action.mission = mission;
+    action.entry = entry;
+    action.state = state;
+
+    {
+        std::lock_guard<std::mutex> lock(gameActionMutex);
+
+        action.requestID = nextTimelineRequestID++;
+
+        if (nextTimelineRequestID == 0)
+            nextTimelineRequestID = 1;
+
+        gameActionQueue.push(action);
+    }
+
+    printf(
+        "[TimelineEntry] Queued write %u/%u/%u = %u\n",
+        category,
+        mission,
+        entry,
+        state
+    );
+
+    return action.requestID;
+}
+
+
+bool APClientManager::PopTimelineEntryResult(
+    TimelineEntryResult& result
+)
+{
+    std::lock_guard<std::mutex> lock(
+        timelineEntryResultMutex
+    );
+
+    if (timelineEntryResults.empty())
+        return false;
+
+    result = timelineEntryResults.front();
+
+    timelineEntryResults.pop();
+
+    return true;
+}
+
+
+void APClientManager::QueueTimelineEntryResult(
+    const TimelineEntryResult& result
+)
+{
+    std::lock_guard<std::mutex> lock(
+        timelineEntryResultMutex
+    );
+
+    timelineEntryResults.push(result);
+}
+
+
+
 
 void APClientManager::DrainGameActions()
 {
@@ -1090,6 +1204,34 @@ void APClientManager::ProcessGameAction(
             action.category,
             action.mission,
             action.state
+        );
+
+        break;
+    }
+    case GameActionType::TimelineEntryRead:
+    {
+        uint8_t rawByte = 0;
+
+        ReadTimelineEntry(
+            action.category,
+            action.mission,
+            action.entry,
+            rawByte
+        );
+
+        break;
+    }
+
+    case GameActionType::TimelineEntryWrite:
+    {
+        uint8_t rawByte = 0;
+
+        WriteTimelineEntry(
+            action.category,
+            action.mission,
+            action.entry,
+            static_cast<uint8_t>(action.state),
+            rawByte
         );
 
         break;
