@@ -18,6 +18,7 @@ public:
     bool GetDefeatShishidoWincon() const;
     bool GetDefeatPocketCircuitOwnerWincon() const;
     bool GetPocketCircuit() const;
+    int GetHint() const;
 
 private:
 
@@ -29,6 +30,7 @@ private:
     int defeatPocketCircuitOwnerWincon = 0;
 
     int pocketCircuit = 0;
+    int hint = 0;
 };
 
 extern APOptions g_APOptions;

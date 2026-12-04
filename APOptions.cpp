@@ -69,6 +69,12 @@ bool APOptions::Load(
                 "pocket_circuit",
                 0
             );
+        
+        hint =
+            data.value(
+                "hint",
+                0
+            );
 
         if (goldenBallWincon == 1){
             printf(
@@ -103,6 +109,7 @@ bool APOptions::Load(
         defeatShishidoWincon = 0;
         defeatPocketCircuitOwnerWincon = 0;
         pocketCircuit = 0;
+        hint = 0;
 
         return false;
     }
@@ -137,4 +144,9 @@ bool APOptions::GetDefeatPocketCircuitOwnerWincon() const
 bool APOptions::GetPocketCircuit() const
 {
     return pocketCircuit != 0;
+}
+
+int APOptions::GetHint() const
+{
+    return hint;
 }

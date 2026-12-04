@@ -16,13 +16,14 @@
 #include "APProgressiveItems.h"
 #include "Console.h"
 #include "APActiveState.h"
+#include "APOptions.h"
 
 APClientManager g_AP;
 
 static const char* AP_CONFIG = "mods/Gaiden_Rando/APConfig.json";
 constexpr int64_t SHISHIDO_WINCON_LOCATION = 2000;
 constexpr int64_t POCKET_CIRCUIT_OWNER_WINCON_LOCATION = 2001;
-
+int hint = g_APOptions.GetHint();
 bool SaveAPConfig(
     const std::string& host,
     int port,
@@ -316,23 +317,25 @@ void APClientManager::ProcessTimelineEvent(
                     }
                     else
                     {
-                        //printf(
-                        //    "[AP] Creating timeline hint for location %s (%lld)\n",
-                        //    g_APLocationNames.GetName(
-                        //        event.locationID
-                        //    ).c_str(),
-                        //    event.locationID
-                        //);
+                        if (hint == 0 || hint == 1)
+                        {
+                            //printf(
+                            //    "[AP] Creating timeline hint for location %s (%lld)\n",
+                            //    g_APLocationNames.GetName(
+                            //        event.locationID
+                            //    ).c_str(),
+                            //    event.locationID
+                            //);
 
-                        client->CreateHints(
-                            { event.locationID }
-                        );
+                            client->CreateHints(
+                                { event.locationID }
+                            );
+                        }
+                            state.MarkLocationHinted(
+                                event.locationID
+                            );
 
-                        state.MarkLocationHinted(
-                            event.locationID
-                        );
-
-                        state.Save();
+                            state.Save();
                     }
                 }
                 else
