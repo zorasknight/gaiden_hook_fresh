@@ -831,7 +831,7 @@ void APClientManager::SynchronizeTimelineStates()
         ))
         {
             printf(
-                "[Timeline] Could not read: %s\n",
+                "/r[Timeline] Could not read: %s\n",
                 mapping.name.c_str()
             );
 
@@ -853,21 +853,23 @@ void APClientManager::SynchronizeTimelineStates()
             );
 
             corrected++;
-
-            printf(
-                "[Timeline] Correcting %s: %u -> %u\n",
-                mapping.name.c_str(),
-                currentState,
-                expectedState
-            );
+            if (debug)
+            {
+                printf(
+                    "/g[Timeline] Correcting %s: %u -> %u\n",
+                    mapping.name.c_str(),
+                    currentState,
+                    expectedState
+                );
+            }
         }
     }
 
-    printf(
-        "[Timeline] Synchronization complete. Corrections queued: %d/%zu\n",
-        corrected,
-        mappings.size()
-    );
+    //printf(
+    //    "[Timeline] Synchronization complete. Corrections queued: %d/%zu\n",
+    //    corrected,
+    //    mappings.size()
+    //);
 }
 
 bool APClientManager::ConnectSlot(

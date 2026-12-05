@@ -362,13 +362,16 @@ uint64_t hooked_timeline_lookup(
         if (object &&
             InterlockedCompareExchange(&g_timelineReady, 0, 0) == 1)
         {
-            printf(
-                "/b[Timeline] Writing: %u / %u / %u = %u\n",
-                category,
-                mission,
-                entry,
-                state
-            );
+            if (debug)
+            {
+                printf(
+                    "/b[Timeline] Writing: %u / %u / %u = %u\n",
+                    category,
+                    mission,
+                    entry,
+                    state
+                );
+            }
 
             uint64_t writeResult = original_timeline_lookup(
                 object,
@@ -378,11 +381,13 @@ uint64_t hooked_timeline_lookup(
                 state,
                 1
             );
-
-            printf(
-                "/b[Timeline] Write result: /g%llu\n",
-                static_cast<unsigned long long>(writeResult)
-            );
+            if (debug)
+            {
+                printf(
+                    "/b[Timeline] Write result: /g%llu\n",
+                    static_cast<unsigned long long>(writeResult)
+                );
+            }
         }
         else
         {
@@ -1097,7 +1102,7 @@ void GiveAPItem(int64_t itemID)
             g_APActiveStates.Save();
 
             printf(
-                "/b[AP] Unlocked timeline entry: %s\n",
+                "[AP] Unlocked: /g%s\n",
                 timeline.name.c_str()
             );
         }
