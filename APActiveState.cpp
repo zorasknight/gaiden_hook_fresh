@@ -3,7 +3,6 @@
 #include <fstream>
 #include <filesystem>
 #include <stdio.h>
-
 #include <nlohmann/json.hpp>
 #include "Console.h"
 
@@ -73,11 +72,23 @@ bool APActiveState::Load()
             mapping.item_key =
                 value.value("item_key", int64_t(0));
 
+            mapping.lock_state =
+                value.value("lock_state", 0u);
+
+            mapping.lock = value.value(
+                "lock",
+                std::vector<uint32_t>{}
+            );
+
+            mapping.unlock = value.value(
+                "unlock",
+                std::vector<uint32_t>{}
+            );
+
             if (mapping.item_key == 0)
                 continue;
 
-            items[mapping.item_key] =
-                std::move(mapping);
+            items[mapping.item_key] = std::move(mapping);
         }
     }
     catch (const std::exception& e)
@@ -151,6 +162,71 @@ std::vector<TimelineMapping> APActiveState::GetAllMappings() const
     return mappings;
 }
 
+std::vector<TimelineMapping> APActiveState::ProcessLockEvent(
+    uint32_t primary,
+    uint32_t secondary,
+    uint32_t clock
+)
+{
+    bool changed = false;
+
+    std::vector<TimelineMapping> lockedMappings;
+
+    {
+        std::lock_guard<std::mutex> lock(itemsMutex);
+
+        for (auto& [itemKey, mapping] : items)
+        {
+            if (
+                mapping.lock.size() == 3 &&
+                mapping.lock[0] == primary &&
+                mapping.lock[1] == secondary &&
+                mapping.lock[2] == clock
+                )
+            {
+                if (mapping.lock_state != 1)
+                {
+                    mapping.lock_state = 1;
+                    changed = true;
+
+                    lockedMappings.push_back(mapping);
+
+                    printf(
+                        "[Timeline] Locked: %s\n",
+                        mapping.name.c_str()
+                    );
+                }
+            }
+
+            if (
+                mapping.unlock.size() == 3 &&
+                mapping.unlock[0] == primary &&
+                mapping.unlock[1] == secondary &&
+                mapping.unlock[2] == clock
+                )
+            {
+                if (mapping.lock_state != 0)
+                {
+                    mapping.lock_state = 0;
+                    changed = true;
+
+                    printf(
+                        "[Timeline] Unlocked: %s\n",
+                        mapping.name.c_str()
+                    );
+                }
+            }
+        }
+    }
+
+    if (changed)
+    {
+        Save();
+    }
+
+    return lockedMappings;
+}
+
 
 bool APActiveState::Save() const
 {
@@ -168,7 +244,10 @@ bool APActiveState::Save() const
                 {"timeline_secondary", mapping.timeline_secondary},
                 {"timeline_clock", mapping.timeline_clock},
                 {"value", mapping.value},
-                {"item_key", mapping.item_key}
+                {"item_key", mapping.item_key},
+                {"lock_state", mapping.lock_state},
+                {"lock", mapping.lock},
+                {"unlock", mapping.unlock}
                 });
         }
 

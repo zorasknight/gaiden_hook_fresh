@@ -230,7 +230,6 @@ void APClientManager::ProcessTimelineEvent(
     uint32_t stateValue
 )
 {
-    g_AP.SynchronizeTimelineStates();
     if (debug)
     {
         printf(
@@ -240,6 +239,25 @@ void APClientManager::ProcessTimelineEvent(
             stateValue
         );
     }
+
+    std::vector<TimelineMapping> lockedMappings =
+        g_APActiveStates.ProcessLockEvent(
+            category,
+            mission,
+            stateValue
+        );
+
+    for (const auto& mapping : lockedMappings)
+    {
+        g_AP.QueueTimelineEntryWrite(
+            mapping.timeline_primary,
+            mapping.timeline_secondary,
+            mapping.timeline_clock,
+            0
+        );
+    }
+
+    g_AP.SynchronizeTimelineStates();
 
     for (const auto& event : timelineEvents)
     {
@@ -821,6 +839,12 @@ void APClientManager::SynchronizeTimelineStates()
 
     for (const auto& mapping : mappings)
     {
+        // Don't synchronize locked entries.
+        if (mapping.lock_state == 1)
+        {
+            continue;
+        }
+
         uint8_t currentState = 0;
 
         if (!ReadTimelineEntry(
@@ -853,6 +877,7 @@ void APClientManager::SynchronizeTimelineStates()
             );
 
             corrected++;
+
             if (debug)
             {
                 printf(
@@ -864,14 +889,7 @@ void APClientManager::SynchronizeTimelineStates()
             }
         }
     }
-
-    //printf(
-    //    "[Timeline] Synchronization complete. Corrections queued: %d/%zu\n",
-    //    corrected,
-    //    mappings.size()
-    //);
 }
-
 bool APClientManager::ConnectSlot(
     const std::string& slot,
     const std::string& password

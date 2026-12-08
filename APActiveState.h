@@ -16,6 +16,11 @@ struct TimelineMapping
 
     uint32_t value = 0;
     int64_t item_key = 0;
+
+    uint32_t lock_state = 0;
+
+    std::vector<uint32_t> lock;
+    std::vector<uint32_t> unlock;
 };
 
 class APActiveState
@@ -35,6 +40,12 @@ public:
     bool SetValue(
         int64_t itemKey,
         uint32_t value
+    );
+
+    std::vector<TimelineMapping> ProcessLockEvent(
+        uint32_t primary,
+        uint32_t secondary,
+        uint32_t clock
     );
 
 private:

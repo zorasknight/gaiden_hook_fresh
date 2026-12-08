@@ -1091,15 +1091,20 @@ void GiveAPItem(int64_t itemID)
     {
         if (timeline.value == 0)
         {
-            g_AP.QueueTimelineEntryWrite(
-                timeline.timeline_primary,
-                timeline.timeline_secondary,
-                timeline.timeline_clock,
-                1
-            );
-
+            // Record the received AP item regardless of lock state.
             g_APActiveStates.SetValue(itemID, 1);
             g_APActiveStates.Save();
+
+            // Only write to the game if this entry isn't locked.
+            if (timeline.lock_state == 0)
+            {
+                g_AP.QueueTimelineEntryWrite(
+                    timeline.timeline_primary,
+                    timeline.timeline_secondary,
+                    timeline.timeline_clock,
+                    1
+                );
+            }
 
             printf(
                 "[AP] Unlocked: /g%s\n",
