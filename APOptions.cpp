@@ -70,6 +70,18 @@ bool APOptions::Load(
                 0
             );
         
+        abilityKey =
+            data.value(
+                "ability_key",
+                0
+            );
+        
+        grappleKey =
+            data.value(
+                "grapple_key",
+                0
+            );
+        
         hint =
             data.value(
                 "hint",
@@ -109,6 +121,8 @@ bool APOptions::Load(
         defeatShishidoWincon = 0;
         defeatPocketCircuitOwnerWincon = 0;
         pocketCircuit = 0;
+        grappleKey = 0;
+        abilityKey = 0;
         hint = 0;
 
         return false;
@@ -144,6 +158,15 @@ bool APOptions::GetDefeatPocketCircuitOwnerWincon() const
 bool APOptions::GetPocketCircuit() const
 {
     return pocketCircuit != 0;
+}
+
+bool APOptions::GetAbilityKey() const
+{
+    return abilityKey != 0;
+}
+bool APOptions::GetGrappleKey() const
+{
+    return grappleKey != 0;
 }
 
 int APOptions::GetHint() const

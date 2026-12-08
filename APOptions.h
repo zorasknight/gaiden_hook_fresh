@@ -18,6 +18,8 @@ public:
     bool GetDefeatShishidoWincon() const;
     bool GetDefeatPocketCircuitOwnerWincon() const;
     bool GetPocketCircuit() const;
+    bool GetAbilityKey() const;
+    bool GetGrappleKey() const;
     int GetHint() const;
 
 private:
@@ -30,6 +32,8 @@ private:
     int defeatPocketCircuitOwnerWincon = 0;
 
     int pocketCircuit = 0;
+    int abilityKey = 0;
+    int grappleKey = 0;
     int hint = 0;
 };
 

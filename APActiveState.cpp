@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <nlohmann/json.hpp>
 #include "Console.h"
+#include "APOptions.h"
 
 using json = nlohmann::json;
 
@@ -20,7 +21,10 @@ bool APActiveState::Load()
         );
     }
 
-    std::lock_guard<std::mutex> lock(itemsMutex);
+    bool changed = false;
+
+    {
+        std::lock_guard<std::mutex> lock(itemsMutex);
 
     items.clear();
 
@@ -88,6 +92,39 @@ bool APActiveState::Load()
             if (mapping.item_key == 0)
                 continue;
 
+            //ability key setting.
+            if (!g_APOptions.GetAbilityKey())
+            {
+                if (
+                    mapping.item_key == 6315 ||
+                    mapping.item_key == 6316 ||
+                    mapping.item_key == 6317 ||
+                    mapping.item_key == 6318
+                    )
+                {
+                    if (mapping.lock_state != 1 || !mapping.unlock.empty())
+                    {
+                        mapping.lock_state = 1;
+                        mapping.unlock.clear();
+                        changed = true;
+                    }
+                }
+            }
+
+            //grapple key setting.
+            if (!g_APOptions.GetGrappleKey())
+            {
+                if (mapping.item_key == 6319)
+                {
+                    if (mapping.lock_state != 1 || !mapping.unlock.empty())
+                    {
+                        mapping.lock_state = 1;
+                        mapping.unlock.clear();
+                        changed = true;
+                    }
+                }
+            }
+
             items[mapping.item_key] = std::move(mapping);
         }
     }
@@ -101,6 +138,12 @@ bool APActiveState::Load()
         items.clear();
 
         return false;
+    }
+    }
+
+    if (changed)
+    {
+        Save();
     }
 
     printf(
