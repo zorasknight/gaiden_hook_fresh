@@ -474,14 +474,16 @@ void SetTimelineState(
     g_writeState = static_cast<uint8_t>(state);
 
     InterlockedExchange(&g_timelineWritePending, 1);
-
-    printf(
-        "/b[Timeline] Queued write: /g%u / %u / %u = %u\n",
-        category,
-        mission,
-        entry,
-        state
-    );
+    if (debug)
+    {
+        printf(
+            "/b[Timeline] Queued write: /g%u / %u / %u = %u\n",
+            category,
+            mission,
+            entry,
+            state
+        );
+    }
 }
 
 bool GetTimelineState(

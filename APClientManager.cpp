@@ -1120,15 +1120,16 @@ uint32_t APClientManager::QueueTimelineEntryWrite(
 
         gameActionQueue.push(action);
     }
-
-    printf(
-        "[TimelineEntry] Queued write %u/%u/%u = %u\n",
-        category,
-        mission,
-        entry,
-        state
-    );
-
+    if (debug)
+    {
+        printf(
+            "[TimelineEntry] Queued write %u/%u/%u = %u\n",
+            category,
+            mission,
+            entry,
+            state
+        );
+    }
     return action.requestID;
 }
 
